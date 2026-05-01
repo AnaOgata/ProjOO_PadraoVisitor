@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+
+public interface IExportadorVisitor
+{
+    void VisitarRelatorioClientes(RelatorioClientes relatorio);
+    void VisitarRelatorioMaisVendidos(RelatorioMaisVendidos relatorio);
+    void VisitarRelatorioFinanceiro(RelatorioFinanceiro relatorio);
+}
+
+public interface IRelatorio
+{
+    string Titulo { get; }
+    void Aceitar(IExportadorVisitor visitor);
+}
+
+public class RelatorioClientes : IRelatorio
+{
+    public string Titulo => "Relatório de Clientes";
+
+    public List<string> Clientes { get; } = new List<string>
+    {
+        "Ana Lima", "Bruno Souza", "Carlos Melo", "Débora Alves"
+    };
+
+    public int TotalAtivos { get; } = 3;
+
+    public void Aceitar(IExportadorVisitor visitor)
+    {
+        visitor.VisitarRelatorioClientes(this);
+    }
+}
+
+public class RelatorioMaisVendidos : IRelatorio
+{
+    public string Titulo => "Relatório de Produtos Mais Vendidos";
+
+    public Dictionary<string, int> Produtos { get; } = new Dictionary<string, int>
+    {
+        { "Notebook Pro X", 1240 },
+        { "Mouse Sem Fio", 3870 },
+        { "Teclado Mecânico", 890 },
+        { "Monitor 4K", 450 }
+    };
+
+    public void Aceitar(IExportadorVisitor visitor)
+    {
+        visitor.VisitarRelatorioMaisVendidos(this);
+    }
+}
+
+public class RelatorioFinanceiro : IRelatorio
+{
+    public string Titulo => "Relatório Financeiro Trimestral";
+
+    public decimal Receita { get; } = 1250000.00m;
+    public decimal Despesas { get; } = 820000.00m;
+    public decimal LucroLiquido => Receita - Despesas;
+    public string Periodo { get; } = "Q1 2025";
+
+    public void Aceitar(IExportadorVisitor visitor)
+    {
+        visitor.VisitarRelatorioFinanceiro(this);
+    }
+}
+
+public class ExportadorHTML : IExportadorVisitor
+{
+    public void VisitarRelatorioClientes(RelatorioClientes r)
+    {
+        Console.WriteLine($"\n[HTML] {r.Titulo}");
+        Console.WriteLine("<ul>");
+        foreach (var c in r.Clientes)
+            Console.WriteLine($"<li>{c}</li>");
+        Console.WriteLine("</ul>");
+    }
+
+    public void VisitarRelatorioMaisVendidos(RelatorioMaisVendidos r)
+    {
+        Console.WriteLine($"\n[HTML] {r.Titulo}");
+        foreach (var p in r.Produtos)
+            Console.WriteLine($"{p.Key}: {p.Value}");
+    }
+
+    public void VisitarRelatorioFinanceiro(RelatorioFinanceiro r)
+    {
+        Console.WriteLine($"\n[HTML] {r.Titulo}");
+        Console.WriteLine($"Receita: {r.Receita}");
+        Console.WriteLine($"Despesas: {r.Despesas}");
+        Console.WriteLine($"Lucro: {r.LucroLiquido}");
+    }
+}
+
+public class ExportadorXML : IExportadorVisitor
+{
+    public void VisitarRelatorioClientes(RelatorioClientes r)
+    {
+        Console.WriteLine($"\n[XML] {r.Titulo}");
+        foreach (var c in r.Clientes)
+            Console.WriteLine($"<cliente>{c}</cliente>");
+    }
+
+    public void VisitarRelatorioMaisVendidos(RelatorioMaisVendidos r)
+    {
+        Console.WriteLine($"\n[XML] {r.Titulo}");
+        foreach (var p in r.Produtos)
+            Console.WriteLine($"<produto nome='{p.Key}' vendas='{p.Value}'/>");
+    }
+
+    public void VisitarRelatorioFinanceiro(RelatorioFinanceiro r)
+    {
+        Console.WriteLine($"\n[XML] {r.Titulo}");
+        Console.WriteLine($"<receita>{r.Receita}</receita>");
+        Console.WriteLine($"<despesas>{r.Despesas}</despesas>");
+        Console.WriteLine($"<lucro>{r.LucroLiquido}</lucro>");
+    }
+}
+
+public class ExportadorPDF : IExportadorVisitor
+{
+    public void VisitarRelatorioClientes(RelatorioClientes r)
+    {
+        Console.WriteLine($"\n[PDF] {r.Titulo}");
+        Console.WriteLine(string.Join(", ", r.Clientes));
+    }
+
+    public void VisitarRelatorioMaisVendidos(RelatorioMaisVendidos r)
+    {
+        Console.WriteLine($"\n[PDF] {r.Titulo}");
+        foreach (var p in r.Produtos)
+            Console.WriteLine($"{p.Key}: {p.Value}");
+    }
+
+    public void VisitarRelatorioFinanceiro(RelatorioFinanceiro r)
+    {
+        Console.WriteLine($"\n[PDF] {r.Titulo}");
+        Console.WriteLine($"Lucro: {r.LucroLiquido}");
+    }
+}
+
+public class ExportadorJSON : IExportadorVisitor
+{
+    public void VisitarRelatorioClientes(RelatorioClientes r)
+    {
+        Console.WriteLine($"\n[JSON] {r.Titulo}");
+        Console.WriteLine("{ \"clientes\": [" + string.Join(", ", r.Clientes) + "] }");
+    }
+
+    public void VisitarRelatorioMaisVendidos(RelatorioMaisVendidos r)
+    {
+        Console.WriteLine($"\n[JSON] {r.Titulo}");
+        Console.WriteLine("{ \"produtos\": {");
+        foreach (var p in r.Produtos)
+            Console.WriteLine($"  \"{p.Key}\": {p.Value},");
+        Console.WriteLine("}}");
+    }
+
+    public void VisitarRelatorioFinanceiro(RelatorioFinanceiro r)
+    {
+        Console.WriteLine($"\n[JSON] {r.Titulo}");
+        Console.WriteLine($"{{ \"lucro\": {r.LucroLiquido} }}");
+    }
+}
+
+class Program
+{
+    static void Main(string[] args)
+    {
+        var relatorios = new List<IRelatorio>
+        {
+            new RelatorioClientes(),
+            new RelatorioMaisVendidos(),
+            new RelatorioFinanceiro()
+        };
+
+        var html = new ExportadorHTML();
+        var xml = new ExportadorXML();
+        var pdf = new ExportadorPDF();
+        var json = new ExportadorJSON();
+
+        foreach (var r in relatorios)
+            r.Aceitar(html);
+
+        foreach (var r in relatorios)
+            r.Aceitar(xml);
+
+        foreach (var r in relatorios)
+            r.Aceitar(pdf);
+
+        foreach (var r in relatorios)
+            r.Aceitar(json);
+    }
+}
